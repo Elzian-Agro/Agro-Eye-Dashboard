@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elzian Agro Eye</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ════ HEADER ════ -->
+  <header>
+    <div class="logo-area">
+      <div class="logo-icon"><img src="agro.png" alt="Elzian Agro Logo"></div>
+      <div>
+        <h1>ELZIAN <span>AGRO</span></h1>
+        <div class="tagline">The Future of Agriculture</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-pill" id="statusPill">
+        <div class="sdot"></div>
+        <span id="statusText">Ready</span>
+      </div>
+      <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <!-- ════ CONTROLS ════ -->
+  <div class="controls">
+    <div class="cg">
+      <label>Device</label>
+      <select id="deviceSelect" onchange="onDeviceChange()">
+        <option value="">— select device —</option>
+      </select>
+    </div>
+    <div class="cg">
+      <label>From</label>
+      <input type="datetime-local" id="fromTime">
+    </div>
+    <div class="cg">
+      <label>To</label>
+      <input type="datetime-local" id="toTime">
+    </div>
+    <div class="cg">
+      <label>Time Gap</label>
+      <select id="timeGap" onchange="onFilterChange()">
+        <option value="1" selected>1 min</option>
+        <option value="2">2 min</option>
+        <option value="5">5 min</option>
+        <option value="15">15 min</option>
+        <option value="30">30 min</option>
+        <option value="60">1 hour</option>
+      </select>
+    </div>
+    <div class="cg">
+      <label>Quick Range</label>
+      <select id="quickRange" onchange="onQuickRangeChange()">
+        <option value="1">Last 1 hour</option>
+        <option value="6">Last 6 hours</option>
+        <option value="24">Last 24 hours</option>
+        <option value="72">Last 3 days</option>
+        <option value="168" selected>Last 7 days</option>
+        <option value="720">Last 30 days</option>
+      </select>
+    </div>
+    <div class="cg-action">
+      <button class="btn btn-green" onclick="handleLoadClick()">Load Data</button>
+    </div>
+  </div>
+
+  <!-- ════ DEVICE INFO BAR ════ -->
+  <div class="device-bar hidden" id="deviceBar">
+
+    <div class="dib-item">
+      <div class="dib-icon g">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="7" width="10" height="10" rx="1.5"/>
+          <line x1="9"  y1="7"  x2="9"  y2="4"/><line x1="12" y1="7"  x2="12" y2="4"/><line x1="15" y1="7"  x2="15" y2="4"/>
+          <line x1="9"  y1="17" x2="9"  y2="20"/><line x1="12" y1="17" x2="12" y2="20"/><line x1="15" y1="17" x2="15" y2="20"/>
+          <line x1="7"  y1="9"  x2="4"  y2="9"/><line x1="7"  y1="12" x2="4"  y2="12"/><line x1="7"  y1="15" x2="4"  y2="15"/>
+          <line x1="17" y1="9"  x2="20" y2="9"/><line x1="17" y1="12" x2="20" y2="12"/><line x1="17" y1="15" x2="20" y2="15"/>
+        </svg>
+      </div>
+      <div>
+        <div class="dib-label">Device ID</div>
+        <div class="dib-value" id="dibId">—</div>
+      </div>
+    </div>
+
+    <div class="dib-item">
+      <div class="dib-icon b">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3"  y="13" width="4" height="8" rx="1"/>
+          <rect x="10" y="8"  width="4" height="13" rx="1"/>
+          <rect x="17" y="4"  width="4" height="17" rx="1"/>
+        </svg>
+      </div>
+      <div>
+        <div class="dib-label">Total Readings</div>
+        <div class="dib-value" id="dibReadings">—</div>
+      </div>
+    </div>
+
+    <div class="dib-item">
+      <div class="dib-icon y">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <polyline points="12 7 12 12 15.5 15.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="dib-label">Last Update</div>
+        <div class="dib-value" id="dibLastUpdate">—</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════ KPI CARDS ════ -->
+  <div class="kpi-grid">
+
+    <div class="kpi-card m">
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2C8.5 7.5 6 11.5 6 15a6 6 0 0 0 12 0c0-3.5-2.5-7.5-6-13Z"/>
+          <path d="M9.5 15.5a3 3 0 0 0 4.5 1" stroke-width="1.5" opacity=".5"/>
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <div class="kpi-lbl">Soil Moisture</div>
+        <div class="kpi-val" id="kpiMoisture">--<span class="kpi-unit">%</span></div>
+        <div class="kpi-sub" id="kpiMoistureSub">Select a device</div>
+      </div>
+    </div>
+
+    <div class="kpi-card t">
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z"/>
+          <line x1="11.5" y1="6.5" x2="13.5" y2="6.5" stroke-width="1.4" opacity=".6"/>
+          <line x1="11.5" y1="9.5" x2="13.5" y2="9.5" stroke-width="1.4" opacity=".6"/>
+          <line x1="11.5" y1="12.5" x2="13.5" y2="12.5" stroke-width="1.4" opacity=".6"/>
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <div class="kpi-lbl">Temperature</div>
+        <div class="kpi-val" id="kpiTemp">--<span class="kpi-unit">°C</span></div>
+        <div class="kpi-sub" id="kpiTempSub">Select a device</div>
+      </div>
+    </div>
+
+    <div class="kpi-card h">
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 19a4 4 0 0 1 0-8 5 5 0 0 1 9.9-1A4 4 0 0 1 18 19"/>
+          <line x1="9"  y1="19" x2="9"  y2="22" stroke-width="1.8"/>
+          <line x1="13" y1="19" x2="13" y2="22" stroke-width="1.8"/>
+          <line x1="17" y1="19" x2="17" y2="22" stroke-width="1.8"/>
+        </svg>
+      </div>
+      <div class="kpi-body">
+        <div class="kpi-lbl">Humidity</div>
+        <div class="kpi-val" id="kpiHumidity">--<span class="kpi-unit">%</span></div>
+        <div class="kpi-sub" id="kpiHumiditySub">Select a device</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════ CHARTS ════ -->
+  <div class="charts-grid">
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title"><div class="cdot m"></div><h3>SOIL MOISTURE</h3></div>
+        <div class="chart-meta" id="metaMoisture">—</div>
+      </div>
+      <div class="chart-wrap" id="wrapMoisture">
+        <div class="state-overlay"><span>Select a device and click Load Data</span></div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title"><div class="cdot t"></div><h3>TEMPERATURE</h3></div>
+        <div class="chart-meta" id="metaTemp">—</div>
+      </div>
+      <div class="chart-wrap" id="wrapTemp">
+        <div class="state-overlay"><span>Select a device and click Load Data</span></div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title"><div class="cdot h"></div><h3>HUMIDITY</h3></div>
+        <div class="chart-meta" id="metaHumidity">—</div>
+      </div>
+      <div class="chart-wrap" id="wrapHumidity">
+        <div class="state-overlay"><span>Select a device and click Load Data</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="last-updated" id="lastUpdated"></div>
+
+</div><!-- /container -->
+
+<script>
+/* ═══════════════════════════════════════════
+   CONFIG
+═══════════════════════════════════════════ */
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbws9BF76-vS-vSpEEF8l1wFI4L6tDiR2Bv7blaG5TLtt31AR9oHZ7cIWe9HMlZ4RyD1/exec';
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let charts  = { moisture: null, temp: null, humidity: null };
+let allData = [];          // raw fetched rows for the currently loaded device+range
+let dataLoaded = false;    // true once at least one successful load has happened
+
+/* ═══════════════════════════════════════════
+   THEME
+═══════════════════════════════════════════ */
+function toggleTheme() {
+  const light = document.body.classList.toggle('light');
+  document.getElementById('themeBtn').textContent = light ? '☀️' : '🌙';
+  localStorage.setItem('elzianTheme', light ? 'light' : 'dark');
+  if (dataLoaded) {
+    ['moisture','temp','humidity'].forEach(destroyChart);
+    renderFromCache();
+  }
+}
+
+/* ═══════════════════════════════════════════
+   STATUS PILL
+═══════════════════════════════════════════ */
+function setStatus(state, msg) {
+  const pill = document.getElementById('statusPill');
+  pill.className = 'status-pill ' + state;
+  document.getElementById('statusText').textContent = msg;
+}
+
+/* ═══════════════════════════════════════════
+   DATE HELPERS
+═══════════════════════════════════════════ */
+function toLocalInput(d) {
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/**
+ * Set date inputs to the given quick-range hours WITHOUT triggering a fetch.
+ * If hours === 0 we don't touch the inputs (used after a manual range load).
+ */
+function applyQuickRangeToInputs(hours) {
+  const now = new Date(), from = new Date(now - hours * 3600000);
+  document.getElementById('toTime').value   = toLocalInput(now);
+  document.getElementById('fromTime').value = toLocalInput(from);
+}
+
+function parseTimestamp(v) {
+  if (!v) return null;
+  const d = new Date(v); if (!isNaN(d)) return d;
+  const m = String(v).match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+):(\d+)/);
+  if (m) return new Date(m[3],m[1]-1,m[2],m[4],m[5],m[6]);
+  return null;
+}
+
+/* ═══════════════════════════════════════════
+   CONTROL EVENT HANDLERS
+═══════════════════════════════════════════ */
+
+/** Device dropdown changed — just reset state, don't fetch. */
+function onDeviceChange() {
+  dataLoaded = false;
+  allData    = [];
+  updateDeviceBar('', []);
+  showIdleCharts();
+  resetKPIs('Select a device');
+}
+
+/**
+ * Quick Range dropdown changed:
+ * - Update date inputs to reflect new range
+ * - If data is already loaded, re-render from cache using new window
+ * - If not loaded yet, just update inputs (user still needs to click Load)
+ */
+function onQuickRangeChange() {
+  const hours = parseInt(document.getElementById('quickRange').value) || 720;
+  applyQuickRangeToInputs(hours);
+  if (dataLoaded) renderFromCache();
+}
+
+/**
+ * Time Gap changed — just re-render from cached data, no fetch needed.
+ */
+function onFilterChange() {
+  if (dataLoaded) renderFromCache();
+}
+
+/**
+ * Load Data button clicked:
+ * Always fetches fresh data from the sheet for the selected device + date window.
+ */
+async function handleLoadClick() {
+  const deviceId = document.getElementById('deviceSelect').value;
+  if (!deviceId) {
+    showIdleCharts('Select a device first');
+    return;
+  }
+  await fetchAndRender();
+}
+
+/* ═══════════════════════════════════════════
+   INITIAL DEVICE LIST FETCH
+   On page load we fetch only enough to know which device IDs exist.
+   We do NOT render any charts until the user clicks Load.
+═══════════════════════════════════════════ */
+async function fetchDeviceList() {
+  if (!SHEET_URL || SHEET_URL === 'YOUR_APPS_SCRIPT_URL_HERE') {
+    setStatus('error', 'URL not set');
+    return;
+  }
+  setStatus('syncing', 'Connecting');
+  try {
+    const res  = await fetch(SHEET_URL + '?action=getData&t=' + Date.now(), { redirect:'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    if (!text.trim().startsWith('[') && !text.trim().startsWith('{'))
+      throw new Error('Unexpected response from server');
+
+    // Parse just enough to get device IDs — we keep this lightweight data for
+    // the dropdown, but DON'T set it as allData (allData is set per Load click).
+    const bootstrapData = JSON.parse(text).map(r => ({
+      ts:       parseTimestamp(r.timestamp),
+      deviceId: String(r.deviceId || '').trim(),
+    })).filter(r => r.ts && r.deviceId);
+
+    setStatus('live', 'Connected');
+    populateDeviceList(bootstrapData);
+
+  } catch(e) {
+    setStatus('error', 'Connection error');
+    console.error(e);
+  }
+}
+
+/** Populates the device <select> from a minimal data array. */
+function populateDeviceList(data) {
+  const sel = document.getElementById('deviceSelect');
+  const ids = [...new Set(data.map(r => r.deviceId))].filter(Boolean).sort();
+  sel.innerHTML = '<option value="">— select device —</option>';
+  ids.forEach(id => {
+    const o = document.createElement('option');
+    o.value = id; o.textContent = id;
+    sel.appendChild(o);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   FETCH + RENDER  (called on Load button click)
+═══════════════════════════════════════════ */
+async function fetchAndRender() {
+  setStatus('syncing', 'Loading');
+  showLoadingCharts();
+
+  try {
+    const res  = await fetch(SHEET_URL + '?action=getData&t=' + Date.now(), { redirect:'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    if (!text.trim().startsWith('[') && !text.trim().startsWith('{'))
+      throw new Error('Unexpected response from server');
+
+    // Full parse — store in allData for filter/re-render
+    allData = JSON.parse(text).map(r => ({
+      ts:          parseTimestamp(r.timestamp),
+      deviceId:    String(r.deviceId || '').trim(),
+      moisture:    parseFloat(r.moisture)    || 0,
+      temperature: parseFloat(r.temperature) || 0,
+      humidity:    parseFloat(r.humidity)    || 0,
+    })).filter(r => r.ts);
+
+    setStatus('live', 'Live');
+    dataLoaded = true;
+
+    document.getElementById('lastUpdated').textContent =
+      'Last synced: ' + new Date().toLocaleString();
+
+    // Ensure the device list is up to date
+    const prevDevice = document.getElementById('deviceSelect').value;
+    populateDeviceList(allData);
+    if (prevDevice) document.getElementById('deviceSelect').value = prevDevice;
+
+    renderFromCache();
+
+  } catch(e) {
+    setStatus('error', 'Error');
+    broadcastMsg('⚠️ ' + e.message);
+    console.error(e);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   RENDER FROM CACHE
+   Filters allData by selected device + date range + time gap,
+   then updates KPIs + charts. No network call.
+═══════════════════════════════════════════ */
+function renderFromCache() {
+  const deviceId = document.getElementById('deviceSelect').value;
+  if (!deviceId || !dataLoaded) return;
+
+  const fromVal = document.getElementById('fromTime').value;
+  const toVal   = document.getElementById('toTime').value;
+  const gapMin  = parseInt(document.getElementById('timeGap').value) || 1;
+  const from    = fromVal ? new Date(fromVal) : null;
+  const to      = toVal   ? new Date(toVal)   : null;
+
+  // All readings for this device (for the info bar)
+  const allDeviceRows = allData
+    .filter(r => r.deviceId === deviceId)
+    .sort((a,b) => a.ts - b.ts);
+
+  updateDeviceBar(deviceId, allDeviceRows);
+
+  // Time-filtered rows for charts & KPIs
+  const rows = allDeviceRows.filter(r => {
+    if (from && r.ts < from) return false;
+    if (to   && r.ts > to)   return false;
+    return true;
+  });
+
+  const bucketed = bucketData(rows, gapMin);
+
+  if (rows.length) {
+    const last = rows[rows.length - 1];
+    setKPI('kpiMoisture', last.moisture.toFixed(1),    '%',  'Latest reading');
+    setKPI('kpiTemp',     last.temperature.toFixed(1), '°C', 'Latest reading');
+    setKPI('kpiHumidity', last.humidity.toFixed(1),    '%',  'Latest reading');
+  } else {
+    setKPI('kpiMoisture','--','%',  'No data in range');
+    setKPI('kpiTemp',    '--','°C', 'No data in range');
+    setKPI('kpiHumidity','--','%',  'No data in range');
+  }
+
+  renderChart('moisture', bucketed, 'moisture',    'Moisture (%)',     '--blue',   '#3b82f6');
+  renderChart('temp',     bucketed, 'temperature', 'Temperature (°C)', '--yellow', '#eab308');
+  renderChart('humidity', bucketed, 'humidity',    'Humidity (%)',     '--red',    '#ef4444');
+
+  ['metaMoisture','metaTemp','metaHumidity'].forEach(id =>
+    document.getElementById(id).textContent =
+      bucketed.length ? bucketed.length + ' pts' : 'No data'
+  );
+}
+
+/* ═══════════════════════════════════════════
+   DEVICE INFO BAR
+═══════════════════════════════════════════ */
+function updateDeviceBar(deviceId, rows) {
+  const bar = document.getElementById('deviceBar');
+  if (!deviceId || !rows.length) { bar.classList.add('hidden'); return; }
+
+  const last    = rows[rows.length - 1];
+  const dateStr = last.ts.toLocaleDateString([],{ day:'2-digit', month:'short', year:'numeric' });
+  const timeStr = last.ts.toLocaleTimeString([],{ hour:'2-digit', minute:'2-digit', second:'2-digit' });
+
+  document.getElementById('dibId').textContent        = deviceId;
+  document.getElementById('dibReadings').textContent  = rows.length.toLocaleString();
+  document.getElementById('dibLastUpdate').textContent= dateStr + '  ' + timeStr;
+  bar.classList.remove('hidden');
+}
+
+/* ═══════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════ */
+function setKPI(id, val, unit, sub) {
+  document.getElementById(id).innerHTML = val + `<span class="kpi-unit">${unit}</span>`;
+  const subEl = document.getElementById(id + 'Sub');
+  if (subEl) subEl.textContent = sub || '';
+}
+
+function resetKPIs(msg) {
+  setKPI('kpiMoisture','--','%',  msg);
+  setKPI('kpiTemp',    '--','°C', msg);
+  setKPI('kpiHumidity','--','%',  msg);
+}
+
+function showIdleCharts(msg) {
+  broadcastMsg(msg || 'Select a device and click Load Data');
+  ['metaMoisture','metaTemp','metaHumidity'].forEach(id =>
+    document.getElementById(id).textContent = '—'
+  );
+  ['moisture','temp','humidity'].forEach(destroyChart);
+}
+
+function showLoadingCharts() {
+  ['wrapMoisture','wrapTemp','wrapHumidity'].forEach(id => {
+    document.getElementById(id).innerHTML =
+      '<div class="state-overlay"><div class="spinner"></div><span>Loading data…</span></div>';
+  });
+}
+
+function broadcastMsg(msg) {
+  ['wrapMoisture','wrapTemp','wrapHumidity'].forEach(id => {
+    document.getElementById(id).innerHTML =
+      `<div class="state-overlay">${msg}</div>`;
+  });
+}
+
+/* ═══════════════════════════════════════════
+   BUCKETING
+═══════════════════════════════════════════ */
+function bucketData(data, gapMin) {
+  if (!data.length) return [];
+  if (gapMin <= 1) return data.map(r => ({
+    ts:r.ts, moisture:r.moisture, temperature:r.temperature, humidity:r.humidity
+  }));
+  const gapMs = gapMin * 60000;
+  const buckets = {};
+  data.forEach(r => {
+    const key = Math.floor(r.ts.getTime() / gapMs) * gapMs;
+    if (!buckets[key]) buckets[key] = { ts:new Date(key), items:[] };
+    buckets[key].items.push(r);
+  });
+  return Object.values(buckets).sort((a,b) => a.ts-b.ts).map(b => {
+    const last = b.items[b.items.length-1];
+    return { ts:b.ts, moisture:last.moisture, temperature:last.temperature, humidity:last.humidity };
+  });
+}
+
+/* ═══════════════════════════════════════════
+   CHARTS
+═══════════════════════════════════════════ */
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(name.startsWith('--') ? name : '--'+name).trim();
+}
+
+function renderChart(key, data, field, label, colorToken, hexBase) {
+  const wrap = document.getElementById('wrap' + cap(key));
+
+  if (!data.length) {
+    destroyChart(key);
+    wrap.innerHTML = '<div class="state-overlay">📭 No data in selected range</div>';
+    return;
+  }
+
+  const color  = cssVar(colorToken);
+  const labels = data.map(r => {
+    const d = r.ts;
+    const day  = d.getDate();
+    const mon  = d.toLocaleString([], { month: 'short' });
+    const hhmm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return `${day} ${mon}, ${hhmm}`;
+  });
+  const values = data.map(r => +r[field].toFixed(2));
+
+  if (charts[key]) {
+    charts[key].data.labels = labels;
+    charts[key].data.datasets[0].data                 = values;
+    charts[key].data.datasets[0].borderColor          = color;
+    charts[key].data.datasets[0].pointBackgroundColor = color;
+    charts[key].update('none');
+    return;
+  }
+
+  wrap.innerHTML = '<canvas></canvas>';
+  const ctx  = wrap.querySelector('canvas').getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 220);
+  grad.addColorStop(0, hexBase + '40');
+  grad.addColorStop(1, hexBase + '00');
+
+  charts[key] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label,
+        data: values,
+        borderColor: color,
+        backgroundColor: grad,
+        borderWidth: 2,
+        pointRadius:          data.length > 120 ? 0 : 7,
+        pointHoverRadius:     9,
+        pointBackgroundColor: color,
+        pointBorderColor:     color,
+        pointBorderWidth:     0,
+        tension: 0.35,
+        fill: true,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 400 },
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a2235',
+          borderColor: '#1f2d45',
+          borderWidth: 1,
+          titleColor: '#94a3b8',
+          bodyColor: '#e2e8f0',
+          padding: 10,
+        }
+      },
+      scales: {
+        x: {
+          grid: { color:'rgba(31,45,69,.45)', drawBorder:false },
+          ticks: { maxTicksLimit:8, maxRotation:45, minRotation:0, font:{ size:10 } }
+        },
+        y: {
+          grid: { color:'rgba(31,45,69,.45)', drawBorder:false },
+          ticks: { font:{ size:11 } }
+        }
+      }
+    }
+  });
+}
+
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); charts[key] = null; }
+}
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* ═══════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', () => {
+  // Restore theme
+  if (localStorage.getItem('elzianTheme') === 'light') {
+    document.body.classList.add('light');
+    document.getElementById('themeBtn').textContent = '☀️';
+  }
+
+  // Set default date inputs to last 30 days (matches default quick range)
+  applyQuickRangeToInputs(168);
+
+  // Fetch only device list — no charts rendered yet
+  fetchDeviceList();
+});
+</script>
+</body>
+</html>

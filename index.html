@@ -136,7 +136,6 @@
       <div class="kpi-body">
         <div class="kpi-lbl">Soil Moisture</div>
         <div class="kpi-val" id="kpiMoisture">--<span class="kpi-unit">%</span></div>
-        <!-- <div class="kpi-sub" id="kpiMoistureSub">Select a device</div> -->
       </div>
     </div>
 
@@ -152,7 +151,6 @@
       <div class="kpi-body">
         <div class="kpi-lbl">Temperature</div>
         <div class="kpi-val" id="kpiTemp">--<span class="kpi-unit">°C</span></div>
-        <!-- <div class="kpi-sub" id="kpiTempSub">Select a device</div> -->
       </div>
     </div>
 
@@ -168,13 +166,12 @@
       <div class="kpi-body">
         <div class="kpi-lbl">Humidity</div>
         <div class="kpi-val" id="kpiHumidity">--<span class="kpi-unit">%</span></div>
-        <!-- <div class="kpi-sub" id="kpiHumiditySub">Select a device</div> -->
       </div>
     </div>
 
   </div>
 
-  <!-- ════ CHARTS ════ -->
+  <!-- ════ CHARTS — always full width ════ -->
   <div class="charts-grid">
 
     <div class="chart-card">
@@ -219,7 +216,6 @@
 ═══════════════════════════════════════════ */
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbws9BF76-vS-vSpEEF8l1wFI4L6tDiR2Bv7blaG5TLtt31AR9oHZ7cIWe9HMlZ4RyD1/exec';
 
-/* ─── Static device list — edit as needed ─── */
 const DEVICE_LIST = [
   'ELZ-0001-01',
   'ELZ-0001-02',
@@ -230,9 +226,9 @@ const DEVICE_LIST = [
    STATE
 ═══════════════════════════════════════════ */
 let charts     = { moisture: null, temp: null, humidity: null };
-let allData    = [];       // raw rows for the currently loaded device + range
-let dataLoaded = false;    // true once at least one successful load
-let isCustomRange = false; // true when user has manually edited date inputs
+let allData    = [];
+let dataLoaded = false;
+let isCustomRange = false;
 
 /* ═══════════════════════════════════════════
    THEME
@@ -279,10 +275,8 @@ function parseTimestamp(v) {
 }
 
 /* ═══════════════════════════════════════════
-   CONTROL EVENT HANDLERS
+   CONTROL HANDLERS
 ═══════════════════════════════════════════ */
-
-/** Device dropdown changed — reset state only, never fetch. */
 function onDeviceChange() {
   dataLoaded = false;
   allData    = [];
@@ -291,55 +285,29 @@ function onDeviceChange() {
   resetKPIs('Select a device');
 }
 
-/**
- * User edited a date input manually → mark as custom range,
- * show "Custom" in quick range dropdown.
- * Does NOT fetch — user must click Load.
- */
 function onCustomDateChange() {
   isCustomRange = true;
   const customOpt = document.getElementById('customOption');
   customOpt.style.display = '';
   document.getElementById('quickRange').value = 'custom';
-  // If data already loaded, re-render from what we have (no fetch)
   if (dataLoaded) renderFromCache();
 }
 
-/**
- * Quick Range dropdown changed:
- * - Update date inputs
- * - Clear custom flag
- * - Fetch fresh data for the new range (if device selected)
- */
 function onQuickRangeChange() {
   const val = document.getElementById('quickRange').value;
-  if (val === 'custom') return; // shouldn't happen via user click, ignore
+  if (val === 'custom') return;
   const hours = parseInt(val) || 168;
   isCustomRange = false;
   applyQuickRangeToInputs(hours);
-  // Hide the custom option once a real range is picked
-  const customOpt = document.getElementById('customOption');
-  customOpt.style.display = 'none';
-  // Fetch only if a device is already selected and data was previously loaded
+  document.getElementById('customOption').style.display = 'none';
   const deviceId = document.getElementById('deviceSelect').value;
-  if (deviceId && dataLoaded) {
-    fetchAndRender();
-  }
+  if (deviceId && dataLoaded) fetchAndRender();
 }
 
-/**
- * Time Gap changed — re-render from cached data only, no fetch.
- */
 function onFilterChange() {
   if (dataLoaded) renderFromCache();
 }
 
-/**
- * Load Data button:
- * - Requires device to be selected
- * - Uses current date inputs (set by quick range or custom)
- * - Always fetches fresh data
- */
 async function handleLoadClick() {
   const deviceId = document.getElementById('deviceSelect').value;
   if (!deviceId) {
@@ -350,8 +318,7 @@ async function handleLoadClick() {
 }
 
 /* ═══════════════════════════════════════════
-   BOOT — populate device list from constant,
-   set default date range, NO network call.
+   BOOT
 ═══════════════════════════════════════════ */
 function populateDeviceListFromConst() {
   const sel = document.getElementById('deviceSelect');
@@ -366,19 +333,13 @@ function populateDeviceListFromConst() {
 
 /* ═══════════════════════════════════════════
    FETCH + RENDER
-   Sends fromTime + toTime as query params so
-   the Apps Script can filter server-side (optional),
-   but also filters client-side for robustness.
 ═══════════════════════════════════════════ */
 async function fetchAndRender() {
   const deviceId = document.getElementById('deviceSelect').value;
   const fromVal  = document.getElementById('fromTime').value;
   const toVal    = document.getElementById('toTime').value;
 
-  if (!fromVal || !toVal) {
-    // Fallback: set last 6 hours if inputs are empty
-    applyQuickRangeToInputs(6);
-  }
+  if (!fromVal || !toVal) applyQuickRangeToInputs(6);
 
   setStatus('syncing', 'Loading');
   showLoadingCharts();
@@ -386,7 +347,6 @@ async function fetchAndRender() {
   const from = new Date(document.getElementById('fromTime').value);
   const to   = new Date(document.getElementById('toTime').value);
 
-  // Build URL with range params so Apps Script can limit rows returned
   const url = SHEET_URL
     + '?action=getData'
     + '&deviceId=' + encodeURIComponent(deviceId)
@@ -401,7 +361,6 @@ async function fetchAndRender() {
     if (!text.trim().startsWith('[') && !text.trim().startsWith('{'))
       throw new Error('Unexpected response from server');
 
-    // Parse and store — already filtered for this device + range by the sheet
     allData = JSON.parse(text).map(r => ({
       ts:          parseTimestamp(r.timestamp),
       deviceId:    String(r.deviceId || '').trim(),
@@ -427,9 +386,6 @@ async function fetchAndRender() {
 
 /* ═══════════════════════════════════════════
    RENDER FROM CACHE
-   Filters allData by the current date inputs
-   and time gap, then updates KPIs + charts.
-   Zero network calls.
 ═══════════════════════════════════════════ */
 function renderFromCache() {
   const deviceId = document.getElementById('deviceSelect').value;
@@ -441,7 +397,6 @@ function renderFromCache() {
   const from    = fromVal ? new Date(fromVal) : null;
   const to      = toVal   ? new Date(toVal)   : null;
 
-  // Filter to this device + time window (client-side for time gap changes)
   const allDeviceRows = allData
     .filter(r => r.deviceId === deviceId)
     .sort((a,b) => a.ts - b.ts);
@@ -488,9 +443,9 @@ function updateDeviceBar(deviceId, rows) {
   const dateStr = last.ts.toLocaleDateString([],{ day:'2-digit', month:'short', year:'numeric' });
   const timeStr = last.ts.toLocaleTimeString([],{ hour:'2-digit', minute:'2-digit', second:'2-digit' });
 
-  document.getElementById('dibId').textContent        = deviceId;
-  document.getElementById('dibReadings').textContent  = rows.length.toLocaleString();
-  document.getElementById('dibLastUpdate').textContent= dateStr + '  ' + timeStr;
+  document.getElementById('dibId').textContent         = deviceId;
+  document.getElementById('dibReadings').textContent   = rows.length.toLocaleString();
+  document.getElementById('dibLastUpdate').textContent = dateStr + '  ' + timeStr;
   bar.classList.remove('hidden');
 }
 
@@ -607,8 +562,8 @@ function renderChart(key, data, field, label, colorToken, hexBase) {
         borderColor: color,
         backgroundColor: grad,
         borderWidth: 2,
-        pointRadius:          data.length > 120 ? 0 : 7,
-        pointHoverRadius:     9,
+        pointRadius:          data.length > 120 ? 0 : 5,
+        pointHoverRadius:     8,
         pointBackgroundColor: color,
         pointBorderColor:     color,
         pointBorderWidth:     0,
@@ -635,7 +590,7 @@ function renderChart(key, data, field, label, colorToken, hexBase) {
       scales: {
         x: {
           grid: { color: 'rgba(31,45,69,.45)', drawBorder: false },
-          ticks: { maxTicksLimit: 8, maxRotation: 45, minRotation: 0, font: { size: 10 } }
+          ticks: { maxTicksLimit: 6, maxRotation: 30, minRotation: 0, font: { size: 10 } }
         },
         y: {
           grid: { color: 'rgba(31,45,69,.45)', drawBorder: false },
@@ -655,16 +610,11 @@ function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
    BOOT
 ═══════════════════════════════════════════ */
 window.addEventListener('DOMContentLoaded', () => {
-  // Restore theme
   if (localStorage.getItem('elzianTheme') === 'light') {
     document.body.classList.add('light');
     document.getElementById('themeBtn').textContent = '☀️';
   }
-
-  // Set date inputs to last 6 hours (default quick range)
   applyQuickRangeToInputs(6);
-
-  // Populate device dropdown from constant — zero network calls on load
   populateDeviceListFromConst();
 });
 </script>
